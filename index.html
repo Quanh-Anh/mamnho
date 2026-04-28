@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Mầm Nhỏ - Đại Sứ Văn Hóa Đọc</title>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-firestore-compat.js"></script>
+    
+    <style>
+        /* CSS tạo giao diện dễ thương */
+        body { background: #fff0f3; font-family: 'Arial', sans-serif; display: flex; justify-content: center; padding-top: 50px; }
+        #chat-box { width: 380px; height: 600px; background: #fff; border-radius: 25px; border: 4px solid #ffb3c1; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        #header { background: #ffb3c1; color: #fff; padding: 20px; text-align: center; font-size: 20px; font-weight: bold; }
+        #messages { flex: 1; padding: 15px; overflow-y: auto; background: #fff9fa; }
+        .bubble { padding: 10px 15px; border-radius: 15px; margin-bottom: 10px; max-width: 80%; font-size: 14px; line-height: 1.5; }
+        .bot { background: #ffe5ec; align-self: flex-start; color: #c9184a; }
+        .user { background: #caf0f8; align-self: flex-end; color: #0077b6; margin-left: auto; }
+        #input-area { padding: 15px; display: flex; border-top: 1px solid #eee; }
+        input { flex: 1; border: 2px solid #ffb3c1; border-radius: 20px; padding: 10px; outline: none; }
+        button { background: #ffb3c1; border: none; color: white; padding: 10px 15px; border-radius: 50%; margin-left: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="chat-box">
+    <div id="header">🌱 Mầm Nhỏ Đọc Sách 🌱</div>
+    <div id="messages">
+        <div class="bubble bot">Chào cậu! Mầm đã sẵn sàng giúp cậu tìm sách hay rồi đây! ✨</div>
+    </div>
+    <div id="input-area">
+        <input type="text" id="user-input" placeholder="Hỏi Mầm gì đó đi...">
+        <button onclick="handleChat()">➤</button>
+    </div>
+</div>
+
+<script>
+    // CẤU HÌNH FIREBASE (Dán của bạn ở đây)
+    const firebaseConfig = {
+          apiKey: "AIzaSyC58Cj_qpNl9vgNzIsY7OY76s_sLneG7r4",
+          authDomain: "mamnhoambassador.firebaseapp.com",
+          projectId: "mamnhoambassador",
+          storageBucket: "mamnhoambassador.firebasestorage.app",
+          messagingSenderId: "898673668635",
+          appId: "1:898673668635:web:db4ae59cb7df01d2a57ebe",
+          measurementId: "G-MGH2P63KFL"
+
+        // ... copy hết vào đây
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // CHÌA KHÓA AI (Dán của bạn ở đây)
+    const GEMINI_API_KEY = "AIzaSyDe5EP6spAGCuk3tkRlDkN3ivuBn98-bII";
+
+    async function handleChat() {
+        const input = document.getElementById('user-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        addMsg(text, 'user');
+        input.value = "";
+        
+        const loading = addMsg("Mầm đang suy nghĩ...", 'bot');
+
+        try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+                method: "POST",
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: "Bạn là nhân vật 'Mầm Nhỏ' - Đại sứ văn hoá đọc. Hãy trả lời cực kỳ thân thiện, dùng nhiều icon, xưng 'Mầm' gọi 'Cậu'. Câu hỏi là: " + text }]}]
+                })
+            });
+            const data = await res.json();
+            const reply = data.candidates[0].content.parts[0].text;
+            loading.innerText = reply;
+
+            // Lưu vào Firebase để lưu lịch sử
+            db.collection("messages").add({ text, reply, time: new Date() });
+
+        } catch(e) {
+            loading.innerText = "Lỗi mạng xíu rồi, cậu hỏi lại Mầm nhé! 🌸";
+        }
+    }
+
+    function addMsg(t, s) {
+        const div = document.createElement('div');
+        div.className = `bubble ${s}`;
+        div.innerText = t;
+        document.getElementById('messages').appendChild(div);
+        document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+        return div;
+    }
+</script>
+</body>
+</html>
